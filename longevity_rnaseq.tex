@@ -9,15 +9,19 @@
 \author{\IEEEauthorblockN{Akash Murthy}}
 \maketitle
 \begin{abstract}
-We formulate the problem of quantifying and comparing the reversal of age-associated transcriptional changes under multiple lifespan-extending interventions using RNA sequencing (RNA-seq) data. We define an aging signature, an intervention response matrix, and a directional reversal matrix. The resulting framework provides a basis for ranking interventions, identifying consistently responsive genes, and investigating coordinated transcriptional responses. The present work establishes the problem formulation without imposing a particular optimization algorithm or probabilistic network model.
+We formulate the problem of quantifying and comparing the reversal of age-associated transcriptional changes under multiple lifespan-extending interventions using RNA sequencing (RNA-seq) data. We define an aging signature, an intervention response matrix, and a directional reversal matrix. The resulting framework provides a basis for ranking interventions, identifying consistently responsive genes, and investigating coordinated transcriptional responses. A preliminary example using raw \textit{Cd36} counts illustrates why reduced expression is not equivalent to reversal of aging. We propose a higher-order network statistic and an entropy-constrained large-deviation formulation to distinguish isolated responses from coordinated reversal of biological pathways. Inference for the initial ten-gene panel remains a finite-sample problem.
 \end{abstract}
 \begin{IEEEkeywords}
-RNA-seq, aging, longevity, differential expression, transcriptional signatures.
+RNA-seq, aging, longevity, differential expression, large deviations, relative entropy, hypergraphs, cut norm.
 \end{IEEEkeywords}
 \section{Introduction}
 Aging is a complex biological process characterized by alterations in gene expression, cellular metabolism, genomic stability, and regulatory mechanisms. Genetic, dietary, and pharmacological interventions have been investigated for their effects on lifespan in model organisms. However, the extent to which these interventions reverse age-associated transcriptional changes and operate through common molecular mechanisms remains an important research question.
 
 The availability of high-throughput RNA sequencing (RNA-seq) datasets provides an opportunity to quantitatively investigate the relationship between aging and longevity-associated interventions. In this work, we formulate the problem of identifying, characterizing, and quantifying transcriptional changes in candidate aging-associated genes under multiple interventions.
+
+The intervention study of Tyshkovskiy et al.~\cite{tyshkovskiy2019} provides the primary data, while the mouse aging atlas~\cite{schaum2020} and human GTEx data~\cite{gtex} provide possible independent reference signatures.
+
+Two difficulties motivate the mathematical formulation. First, reduced expression under an intervention is not necessarily reversal: it must be evaluated relative to the independently estimated direction of aging. Second, interventions reversing the same number of genes may differ in whether biologically connected genes reverse jointly. The probability of such coordinated events under a reference model is of interest, rather than merely the mean change or total number of reversals. This motivates the question: what is the minimum departure from a reference probability distribution required to produce a specified degree of coordinated aging-signature reversal?
 
 \section{Problem Statement}
 \subsection{Representation of RNA-seq Data}
@@ -111,6 +115,42 @@ Define the directional reversal matrix
 \end{equation}
 where $R_{ik}=-a_i b_{ik}$. Positive values indicate directional reversal, negative values indicate reinforcement, and zero indicates a zero directional product. Directional reversal does not necessarily imply restoration to the young expression level.
 
+\section{Preliminary Data Example}
+\subsection{Caloric Restriction and \textit{Cd36}}
+Table~\ref{tab:cd36} records the raw assigned-read counts for the row previously extracted as mouse \textit{Cd36} from GSE131754. The exploratory comparison uses female liver samples at 6 and 12 months, with three samples per group. Gene annotation and sample labels require verification before formal analysis.
+\begin{table}[htbp]
+\caption{Exploratory raw \textit{Cd36} counts from GSE131754}
+\label{tab:cd36}
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+Age & Group & Rep. 1 & Rep. 2 & Rep. 3 & Mean\\
+\midrule
+6 mo. & Control & 3316 & 1247 & 7086 & 3883.0\\
+6 mo. & CR & 2277 & 2425 & 3333 & 2678.3\\
+12 mo. & Control & 1646 & 3343 & 3209 & 2732.7\\
+12 mo. & CR & 2410 & 1657 & 1887 & 1984.7\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The mean raw count under caloric restriction (CR) was 31.0\% lower than its age-matched control at 6 months and 27.4\% lower at 12 months. However, the mean control count also decreased by 29.6\% between these ages. Using ratios of raw group means solely to illustrate the sign convention, we obtain
+\begin{align}
+\widetilde a_{\textit{Cd36}} &=
+\log_2(2732.7/3883.0)\simeq -0.507,\\
+\widetilde b_{\textit{Cd36},\mathrm{CR},6} &=
+\log_2(2678.3/3883.0)\simeq -0.536,\\
+\widetilde b_{\textit{Cd36},\mathrm{CR},12} &=
+\log_2(1984.7/2732.7)\simeq -0.461.
+\end{align}
+At 12 months, the illustrative directional product is
+\begin{equation}
+\widetilde R_{\textit{Cd36},\mathrm{CR},12}
+=-(-0.507)(-0.461)\simeq -0.234.
+\end{equation}
+Thus, the age and intervention contrasts have the same sign: the observed reduction under CR is not evidence of directional reversal of this particular control-age contrast. It also does not support the hypothesized age-associated increase of \textit{Cd36} in this restricted age range and sex. These observations are descriptive; counts are not normalized, and sampling variability and confounding have not been assessed. No significance, biomarker validation, protein activity, or lifespan effect is inferred. The final $a_i$ is to be estimated from independent normalized aging data.
+
 \section{Research Objectives}
 Given $\mathbf a$ and $\mathbf B$, we formulate the following problems.
 \subsection{Intervention Ranking}
@@ -130,13 +170,92 @@ C_i=\frac{1}{K}\sum_{k=1}^K\mathbf 1_{\{R_{ik}>0\}}.
 \end{equation}
 Here $C_i\in[0,1]$ measures the proportion of interventions exhibiting directional reversal for gene $g_i$.
 \subsection{Identification of Common Transcriptional Mechanisms}
-Determine whether there exists a subset $\mathcal G^*\subseteq\mathcal G_A$ exhibiting coordinated reversal across multiple interventions, and investigate whether its genes share biological pathways or regulatory mechanisms. The definition of coordination and its statistical reference model are left open.
+Determine whether there exists a subset $\mathcal G^*\subseteq\mathcal G_A$ exhibiting coordinated reversal across multiple interventions, and investigate whether its genes share biological pathways or regulatory mechanisms. We propose a higher-order statistic and a probabilistic reference model in Section~\ref{sec:ldp}.
 \subsection{Characterization of Intervention-Specific Responses}
 Determine the extent to which interventions exhibit similar or distinct transcriptional responses. For interventions $I_k$ and $I_l$, seek an appropriate similarity measure
 \begin{equation}
 S(I_k,I_l)=f(\mathbf b_k,\mathbf b_l),
 \end{equation}
 where $\mathbf b_k$ and $\mathbf b_l$ are columns of $\mathbf B$.
+
+\section{Motivation for a Large-Deviation Formulation}
+\label{sec:ldp}
+\subsection{Why Gene-Level Reversal Counts Are Insufficient}
+Consider nine hypothetical genes partitioned into three biological modules of three genes each. Interventions $A$ and $B$ both reverse six of the nine genes. Intervention $A$ reverses two genes in each module, while $B$ reverses all genes in two modules and none in the third. A gene-count score ranks them equally, but the number of completely reversed modules is zero for $A$ and two for $B$ (Table~\ref{tab:toy}).
+\begin{table}[htbp]
+\caption{Toy example: equal reversal counts, unequal coordination}
+\label{tab:toy}
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+& Module 1 & Module 2 & Module 3 & Total & Full\\
+\midrule
+$A$ & 2/3 & 2/3 & 2/3 & 6 & 0\\
+$B$ & 3/3 & 3/3 & 0/3 & 6 & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+Under a toy null selecting six of nine genes uniformly at random, there are $\binom{9}{6}=84$ equally likely subsets. Exactly $\binom{3}{2}=3$ contain two completely reversed modules. Hence the probability of at least two completely reversed modules, conditional on six reversals, is $3/84\simeq0.0357$. This is an exact combinatorial calculation under the toy null, not an empirical $p$-value. It illustrates why the arrangement of reversals matters even when their total number is fixed.
+
+\subsection{Finite Network Statistic}
+For each gene $g_i$ and intervention $I_k$, introduce a categorical response $Z_{ik}\in\{+,0,-\}$, denoting reversal, unresolved or negligible response, and reinforcement, respectively. Assign these states using prespecified effect-size and uncertainty criteria applied to $a_i$ and $b_{ik}$. Unresolved responses are not proof of zero effect.
+
+Let $Q_d$ be a symmetric, nonnegative, zero-diagonal $v$-tensor, where $Q_d(i_1,\ldots,i_v)$ represents a prespecified biological interaction among $v$ distinct genes. For $v=2$ this describes a weighted graph; $v=3$ permits three-gene interactions. Choose weights from independent biological evidence rather than from the intervention outcomes being tested. Define
+\begin{align}
+\phi(z_1,\ldots,z_v)
+&=\prod_{j=1}^v\mathbf 1_{\{z_j=+\}}
+-\prod_{j=1}^v\mathbf 1_{\{z_j=-\}},\\
+T_{d,k}
+&=\frac{1}{d^v}\sum_{i_1,\ldots,i_v=1}^d
+Q_d(i_1,\ldots,i_v)\nonumber\\
+&\quad\times\phi(Z_{i_1k},\ldots,Z_{i_vk}).
+\label{eq:tensor}
+\end{align}
+This statistic rewards coordinated reversal and penalizes coordinated reinforcement of connected genes. The tensor is shared across interventions so scores are comparable; mixed and unresolved groups contribute zero. For sparse modules, the score may also be reported relative to total nonzero network weight, distinct from the $d^{-v}$ normalization used in the asymptotic theory.
+
+\subsection{Reference Distribution and Entropy Cost}
+Malekian et al.~\cite{malekian2026} establish a large deviation principle (LDP) for tensor-weighted functionals of i.i.d. categorical variables. Under an idealized null, let $Z_1,\ldots,Z_d$ be independent draws from the categorical reference distribution $\boldsymbol\mu=(\mu_+,\mu_0,\mu_-)$, with positive components summing to one.
+
+For increasingly large gene networks, associate $Q_d$ with a step hypergraphon $W_{Q_d}$ on $[0,1]^v$, constant on the cells indexed by ordered gene tuples. A limiting kernel $W$ can describe stable within-pathway and between-pathway interaction patterns as the panel expands. The cut-star norm is
+\begin{equation}
+\|U\|_{\square^*}
+=\sup_{S\subseteq[0,1]}
+\left|\int_{S^v}U(\mathbf x)\,d\mathbf x\right|,
+\end{equation}
+where the supremum is over measurable sets $S$. The hypothesis
+\begin{equation}
+\|W_{Q_d}-W\|_{\square^*}\longrightarrow0
+\quad(d\to\infty)
+\label{eq:cut}
+\end{equation}
+describes stability of aggregate interactions, not convergence of individual expression measurements. For aligned finite networks evaluated at the same labels, the absolute difference in scores in~\eqref{eq:tensor} is bounded by $2\|W_{Q_d}-W_{Q'_d}\|_{\square^*}$, since it is the difference of integrals over the reversed and reinforced label sets.
+
+Let $f_r(x)$ be the proposed local probability of state $r\in\{+,0,-\}$ at location $x$ in the limiting gene space, with $f_r\geq0$ and $\sum_r f_r(x)=1$. Define integrated relative entropy
+\begin{equation}
+\mathcal D(f\|\mu)=\int_0^1\sum_r
+f_r(x)\log\frac{f_r(x)}{\mu_r}\,dx,
+\end{equation}
+using natural logarithms and $0\log0=0$. The limiting coordination functional is
+\begin{align}
+G_W(f)&=\int_{[0,1]^v}W(\mathbf x)\nonumber\\
+&\quad\times\left[\prod_{j=1}^v f_+(x_j)
+-\prod_{j=1}^v f_-(x_j)\right]d\mathbf x .
+\end{align}
+The large-deviation optimization problem is
+\begin{equation}
+\boxed{J_W(t)=\inf_{f:\,G_W(f)=t}\mathcal D(f\|\mu).}
+\label{eq:rate}
+\end{equation}
+It asks for the minimum information-theoretic departure from the reference law required to produce a coordination score $t$. For a target $\tau$, the upper-tail cost is $\inf_{t\geq\tau}J_W(t)$. Theorem 2.2 of~\cite{malekian2026} yields an LDP at speed $d$ under its i.i.d. and kernel-convergence hypotheses. At regular tail thresholds, this motivates
+\begin{equation}
+\Pr(T_d\geq\tau)\approx
+\exp\left[-d\inf_{t\geq\tau}J_W(t)\right]
+\end{equation}
+on a logarithmic scale as $d\to\infty$. A high entropy cost indicates an unusually coordinated configuration under the chosen null; it does not establish biological efficacy.
+
+\subsection{Finite-Sample Implementation}
+For the initial ten-gene, eight-intervention problem, no asymptotic convergence is established. Under the idealized categorical model there are only $3^{10}=59{,}049$ configurations per intervention, making exact enumeration practicable. In actual RNA-seq data, response labels are dependent because genes are measured on the same samples and contrasts may share controls. Where exchangeability is justified, sample-level, design-respecting permutations, or a fitted count-model bootstrap otherwise, should re-estimate the aging and intervention contrasts and coordination scores as appropriate. This preserves relevant dependence and allows calibration and multiple-testing adjustment across interventions. The LDP is thus a candidate theoretical extension for larger validated panels, not a claim about the distribution of ten observed genes.
 
 \section{Assumptions}
 \begin{assumption}[Normalization]
@@ -156,5 +275,15 @@ Estimated expression changes are subject to sampling variability, biological het
 \end{assumption}
 
 \section{Scope and Limitations}
-The fundamental research question is whether a mathematical framework can quantify, compare, and characterize individual and coordinated reversal of age-associated transcriptional changes under multiple interventions. We deliberately leave the choice of statistical inference procedure, network representation, and optimization methodology open. Reversal of age-associated expression does not establish rejuvenation, causality, or increased lifespan. Candidate gene identities, aging directions, sample metadata, and biological relevance require independent validation. No empirical results are claimed in this formulation.
+The fundamental research question is whether a mathematical framework can quantify, compare, and characterize individual and coordinated reversal of age-associated transcriptional changes under multiple interventions. The tensor and entropy formulations specify a candidate mathematical approach; interaction weights, the reference model, and inference procedures require independent justification. Reversal of age-associated expression does not establish rejuvenation, causality, or increased lifespan. Candidate gene identities, aging directions, sample metadata, and biological relevance require independent validation. The raw-count example is exploratory and the module example is synthetic. No normalized differential-expression result, validated aging biomarker, intervention ranking, or empirical confirmation of an LDP is claimed.
+\begin{thebibliography}{9}
+\bibitem{tyshkovskiy2019}
+A. Tyshkovskiy et al., Identification and application of gene expression signatures associated with lifespan extension, \textit{Cell Metabolism}, 2019. PMID: 31353263. GEO: GSE131754.
+\bibitem{schaum2020}
+N. Schaum et al., Ageing hallmarks exhibit organ-specific temporal signatures, \textit{Nature}, 2020. PMID: 32669715. GEO: GSE132040.
+\bibitem{gtex}
+GTEx Consortium, GTEx Portal, adult GTEx data downloads. Available: \texttt{https://gtexportal.org}.
+\bibitem{malekian2026}
+R. Malekian, S. Bhattacharya, N. Deb, and S. Mukherjee, LDP for tensor forms, arXiv:2609.02682, 2026.
+\end{thebibliography}
 \end{document}
